@@ -40,7 +40,7 @@ header p{margin:6px 0 18px;color:#dbe3ff;max-width:60ch}
 .kv>div{display:grid;grid-template-columns:minmax(8em,1fr) minmax(0,auto);gap:12px;align-items:center;padding:10px 12px}
 .kv>div:nth-child(odd){background:var(--blue2)}
 .kv>div+div{border-top:1px solid var(--line)}
-.kv b{font-variant-numeric:tabular-nums;text-align:right}
+.kv b{font-variant-numeric:tabular-nums;text-align:right;white-space:pre-line}
 [data-go]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .kv>div[data-go]{grid-template-columns:minmax(8em,1fr) minmax(0,auto) 1em}
 .kv>div[data-go]::after,.cost[data-go]::after{content:"›";color:light-dark(var(--blue),#9fb3ff);font-weight:700;font-size:20px;line-height:1;text-align:right}
@@ -271,7 +271,7 @@ function calc(){
  const need=(x)=>perT>0?Math.ceil(x/perT):Infinity;
  return {v,sold,gross,gasCost,items,cost,net,fixed,perT,pct,be:need(fixed),minT:need(fixed+v.min),priceNeed:sold>0&&pct<1?(fixed+v.min)/(sold*(1-pct)):Infinity};
 }
-function tix(n,cap){if(!isFinite(n))return "Not possible";const p=cap>0?Math.round(n/cap*100):0;return n.toLocaleString("en-US")+(n===1?" ticket (":" tickets (")+p+"%)"+(n>cap?", over capacity":"")}
+function tix(n,cap,price,sep){if(!isFinite(n))return "Not possible";const p=cap>0?Math.round(n/cap*100):0;return n.toLocaleString("en-US")+(n===1?" ticket (":" tickets (")+p+"%)"+(n>cap?", over capacity":"")+(sep||"\n")+money(n*(price||0))+" in sales"}
 
 function render(){
  const r=calc(),v=r.v;
@@ -288,7 +288,7 @@ function render(){
  const mx=Math.max(r.gross,r.cost,1);
  $("barRev").style.width=(r.gross/mx*100)+"%";$("barCost").style.width=(r.cost/mx*100)+"%";
  $("kSold").textContent=r.sold.toLocaleString("en-US");$("kGross").textContent=money(r.gross);$("kCost").textContent=money(r.cost);
- $("kBE").textContent=tix(r.be,v.cap);$("kMinT").textContent=tix(r.minT,v.cap);
+ $("kBE").textContent=tix(r.be,v.cap,v.tp);$("kMinT").textContent=tix(r.minT,v.cap,v.tp);
  $("kPrice").textContent=isFinite(r.priceNeed)?"$"+r.priceNeed.toFixed(2):"Not possible";
  const big=Math.max(...r.items.map(i=>i[1]),1);
  $("costs").innerHTML=r.items.filter(i=>i[1]>0).map(([n,a,g])=>`<div class="cost" data-go="${g}" role="button" tabindex="0" aria-label="Change ${n}"><span>${n}</span><i style="width:${(a/big*100).toFixed(1)}%"></i><b>${money(a)}</b></div>`).join("")+`<div class="cost"><span><strong>Total</strong></span><span></span><b>${money(r.cost)}</b></div>`;
@@ -304,7 +304,7 @@ function summary(){
  ...r.items.filter(i=>i[1]>0).map(([n,a])=>`${n}: ${money(a)}`),
  `Total costs: ${money(r.cost)}`,`Net to band: ${money(r.net)}`,
  `Chase minimum ${money(v.min)}: ${r.net>=v.min?"met":"short "+money(v.min-r.net)}`,
- `Break-even: ${tix(r.be,v.cap)}`,`For the minimum: ${tix(r.minT,v.cap)}`];
+ `Break-even: ${tix(r.be,v.cap,v.tp,", ")}`,`For the minimum: ${tix(r.minT,v.cap,v.tp,", ")}`];
  return lines.join("\n");
 }
 function savedList(){
