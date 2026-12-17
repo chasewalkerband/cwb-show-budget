@@ -181,11 +181,11 @@ footer{border-top:1px solid var(--line)}
    <label>Advertising as</label>
    <div class="seg" role="group" aria-label="Advertising as">
     <button type="button" id="adLumpBtn">Lump sum</button>
-    <button type="button" id="adPctBtn">% of ticket price</button>
+    <button type="button" id="adPctBtn">% of expected sales</button>
    </div>
    <select id="admode" hidden aria-hidden="true"><option value="lump">lump</option><option value="pct">pct</option></select>
    <div id="adLumpBox"><label for="adlump">Advertising, lump sum ($)</label><input id="adlump" type="number" inputmode="decimal" min="0" step="25"></div>
-   <div id="adPctBox"><label for="adpct">Advertising, % of each ticket sold</label><input id="adpct" type="number" inputmode="decimal" min="0" max="100" step="1"></div>
+   <div id="adPctBox"><label for="adpct">Advertising budget, % of expected ticket sales</label><input id="adpct" type="number" inputmode="decimal" min="0" max="100" step="1"><p class="sub">Ad budget comes to <span class="calc" id="adNote"></span>, spent up front whatever sells.</p></div>
    <div class="row">
     <div><label for="fpeople">People to feed</label><input id="fpeople" type="number" inputmode="numeric" min="0" step="1"></div>
     <div><label for="fper">Food per person ($)</label><input id="fper" type="number" inputmode="decimal" min="0" step="5"></div>
@@ -232,7 +232,7 @@ footer{border-top:1px solid var(--line)}
   </div>
   <div>
    <h2>How it works</h2>
-   <p class="note">Tickets sold is capacity times sell-through, rounded down. The venue share and a percent ad budget come off each ticket; everything else is a fixed cost. Break-even is the fixed costs divided by what each ticket keeps after those shares. Gas is miles divided by MPG, times the gas price, times vehicles. Every field starts empty and red, and an empty field counts as 0. It turns normal once you type a number, even 0. For reference, Harvelle's on Nov 14 had $25 tickets, $500 band pay and a 20% venue share, and the 2027 income target uses $5 gas and about $300 overhead a show.</p>
+   <p class="note">Tickets sold is capacity times sell-through, rounded down. The venue share comes off each ticket; everything else, advertising included, is a fixed cost. Advertising set as a percent is that percent of expected ticket sales, worked out once as a dollar budget. Break-even is the fixed costs divided by what each ticket keeps after the venue share. Gas is miles divided by MPG, times the gas price, times vehicles. Every field starts empty and red, and an empty field counts as 0. It turns normal once you type a number, even 0. For reference, Harvelle's on Nov 14 had $25 tickets, $500 band pay and a 20% venue share, and the 2027 income target uses $5 gas and about $300 overhead a show.</p>
   </div>
  </div>
 </section>
@@ -258,18 +258,19 @@ function calc(){
  const v=getVals();
  const sold=Math.floor(v.cap*Math.min(Math.max(v.st,0),100)/100);
  const gross=sold*v.tp;
- const pct=v.vpct/100+(v.admode==="pct"?v.adpct/100:0);
+ const pct=v.vpct/100,ap=v.admode==="pct"?v.adpct/100:0;
+ const adAmt=v.admode==="lump"?v.adlump:gross*ap;
  const gasCost=v.mpg>0?v.miles/v.mpg*v.gas*v.veh:0;
  const rooms=v.roomsOn?v.rn*v.nights*v.rate:0;
  const food=v.fpeople*v.fper;
- const adFixed=v.admode==="lump"?v.adlump:0;
- const fixed=v.bp+v.vflat+v.permit+gasCost+rooms+food+adFixed+v.other+v.ovh;
+ const base=v.bp+v.vflat+v.permit+gasCost+rooms+food+v.other+v.ovh+(v.admode==="lump"?v.adlump:0);
+ const fixed=base+(v.admode==="lump"?0:adAmt);
  const perT=v.tp*(1-pct);
- const items=[["Band pay",v.bp,"bp"],["Venue fees",v.vflat+gross*v.vpct/100,"vflat"],["Permits",v.permit,"permit"],["Gas",gasCost,"miles"],["Rooms",rooms,"rn"],["Advertising",v.admode==="lump"?v.adlump:gross*v.adpct/100,v.admode==="lump"?"adlump":"adpct"],["Food",food,"fpeople"],["Other",v.other,"other"],["Overhead share",v.ovh,"ovh"]];
+ const items=[["Band pay",v.bp,"bp"],["Venue fees",v.vflat+gross*v.vpct/100,"vflat"],["Permits",v.permit,"permit"],["Gas",gasCost,"miles"],["Rooms",rooms,"rn"],["Advertising",adAmt,v.admode==="lump"?"adlump":"adpct"],["Food",food,"fpeople"],["Other",v.other,"other"],["Overhead share",v.ovh,"ovh"]];
  const cost=items.reduce((a,b)=>a+b[1],0);
  const net=gross-cost;
  const need=(x)=>perT>0?Math.ceil(x/perT):Infinity;
- return {v,sold,gross,gasCost,items,cost,net,fixed,perT,pct,be:need(fixed),minT:need(fixed+v.min),priceNeed:sold>0&&pct<1?(fixed+v.min)/(sold*(1-pct)):Infinity};
+ return {v,sold,gross,gasCost,items,cost,net,fixed,perT,pct,adAmt,be:need(fixed),minT:need(fixed+v.min),priceNeed:sold>0&&pct+ap<1?(base+v.min)/(sold*(1-pct-ap)):Infinity};
 }
 function tix(n,cap,price,sep){if(!isFinite(n))return "Not possible";const p=cap>0?Math.round(n/cap*100):0;return n.toLocaleString("en-US")+(n===1?" ticket (":" tickets (")+p+"%)"+(n>cap?", over capacity":"")+(sep||"\n")+money(n*(price||0))+" in sales"}
 
@@ -278,6 +279,7 @@ function render(){
  $("adLumpBtn").setAttribute("aria-pressed",v.admode==="lump");$("adPctBtn").setAttribute("aria-pressed",v.admode==="pct");
  $("adLumpBox").hidden=v.admode!=="lump";$("adPctBox").hidden=v.admode!=="pct";
  $("roomBox").hidden=!v.roomsOn;
+ $("adNote").textContent=money(r.adAmt);
  $("soldNote").textContent=r.sold+" of "+v.cap+" tickets, "+money(r.gross);
  $("gasNote").textContent=money(r.gasCost)+(v.mpg>0?" ("+(v.miles/v.mpg*v.veh).toFixed(1)+" gallons)":"");
  $("net").textContent=money(r.net);$("net").classList.toggle("neg",r.net<0);
