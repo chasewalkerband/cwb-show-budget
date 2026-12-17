@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CWB show budget</title>
+<meta name="theme-color" content="#1f3fa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CWB Budget">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1330);--ink:light-dark(#121521,#eef1fb);--mute:light-dark(#555b70,#a9b1cf);--blue:#1f3fa8;--blue2:light-dark(#e8edfb,#18225a);--red:#e2332b;--line:light-dark(#d9deeb,#2a3570);--card:light-dark(#f6f8fd,#141c44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Oswald,"Arial Narrow",Impact,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}
+h2{font-size:24px;margin-bottom:12px}
+.band{padding-block:clamp(22px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--blue);color:#fff;padding-bottom:0}
+header p{margin:6px 0 18px;color:#dbe3ff;max-width:60ch}
+#showname{font:600 18px Inter,sans-serif;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:10px 12px;width:100%;max-width:520px;margin-bottom:20px}
+#showname::placeholder{color:#c6d0f5}
+/* ticket stub */
+.stub{background:var(--bg);color:var(--ink);border-radius:16px 16px 0 0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);position:relative;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+.stub>div{padding:clamp(18px,3vw,32px)}
+.stub .right{border-left:2px dashed var(--line)}
+.lbl{color:var(--mute);font-size:14px}
+.big{font-size:clamp(44px,9vw,76px)}
+.neg{color:var(--red)}
+.verdict{display:inline-block;margin-top:10px;padding:8px 12px;border-radius:999px;font-weight:600;font-size:15px}
+.ok{background:var(--blue);color:#fff}.no{background:var(--red);color:#fff}
+.kv{display:flex;flex-direction:column;font-size:16px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kv>div{display:grid;grid-template-columns:minmax(8em,1fr) minmax(0,auto);gap:12px;align-items:center;padding:10px 12px}
+.kv>div:nth-child(odd){background:var(--blue2)}
+.kv>div+div{border-top:1px solid var(--line)}
+.kv b{font-variant-numeric:tabular-nums;text-align:right}
+[data-go]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kv>div[data-go]{grid-template-columns:minmax(8em,1fr) minmax(0,auto) 1em}
+.kv>div[data-go]::after,.cost[data-go]::after{content:"›";color:light-dark(var(--blue),#9fb3ff);font-weight:700;font-size:20px;line-height:1;text-align:right}
+[data-go]:hover,[data-go]:active{filter:brightness(.95)}
+[data-go]:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.flash{animation:fl 1.6s ease-out}
+@keyframes fl{0%,40%{box-shadow:0 0 0 4px var(--red)}100%{box-shadow:0 0 0 4px transparent}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none;box-shadow:0 0 0 4px var(--red)}}
+.tip{font-size:13px;color:var(--mute);margin:8px 0 0}
+#toTop{position:fixed;right:16px;bottom:16px;z-index:5;min-height:48px;padding:10px 16px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+.bars{margin-top:18px}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--blue2)}
+.bar span{display:block;height:100%}
+.barrow{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--mute)}
+/* inputs */
+main .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:16px;margin:0;background:var(--card)}
+legend{font-family:Oswald,sans-serif;font-weight:500;font-size:20px;padding:0 6px}
+label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+input,select,button{font:inherit;font-size:16px}
+input[type=number],input[type=text],select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.sub{font-size:14px;color:var(--mute);margin:8px 0 0}
+.calc{font-weight:600;color:var(--ink)}
+.check{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;min-height:44px}
+.check input{width:22px;height:22px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:6px}
+.seg button{flex:1;min-height:44px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:600}
+[hidden]{display:none!important}
+input.empty{border:2px solid var(--red);background:light-dark(#fdecea,#3b1519)}
+input.empty::placeholder{color:var(--red)}
+/* breakdown */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.cost{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em 1em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cost i{display:block;height:12px;border-radius:4px;background:var(--blue)}
+.cost b{text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:14px;color:var(--mute);font-weight:500}
+tr.cur td{background:var(--blue2);font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+.saved{list-style:none;padding:0;margin:12px 0 0}
+.saved li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.saved li span{flex:1 1 12em}
+.note{font-size:14px;color:var(--mute)}
+footer{border-top:1px solid var(--line)}
+@media(max-width:640px){.stub{grid-template-columns:minmax(0,1fr)}.stub .right{border-left:0;border-top:2px dashed var(--line)}.cost{grid-template-columns:7em minmax(0,1fr) 5em 1em}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 5px}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Chase Walker Band show budget</h1>
+  <p>Plan a show before you book it. Fields in red still need a number, even if it's 0. The budget updates as you type. All figures are before taxes.</p>
+  <input id="showname" type="text" placeholder="Show name, like Harvelle's, Sat Mar 6" aria-label="Show name">
+  <section class="stub" aria-live="polite">
+   <div>
+    <div class="lbl">Net to the band</div>
+    <div class="big" id="net">$0</div>
+    <div id="verdict" class="verdict ok">Meets Chase's minimum</div>
+    <div class="bars">
+     <div class="barrow"><span>Tickets</span><div class="bar"><span id="barRev" style="background:var(--blue)"></span></div></div>
+     <div class="barrow"><span>Costs</span><div class="bar"><span id="barCost" style="background:var(--red)"></span></div></div>
+    </div>
+   </div>
+   <div class="right">
+    <div class="kv">
+     <div data-go="st" role="button" tabindex="0"><span>Tickets sold</span><b id="kSold"></b></div>
+     <div data-go="tp" role="button" tabindex="0"><span>Ticket revenue</span><b id="kGross"></b></div>
+     <div data-go="costs" role="button" tabindex="0"><span>Total costs</span><b id="kCost"></b></div>
+     <div data-go="costs" role="button" tabindex="0"><span>Break-even</span><b id="kBE"></b></div>
+     <div data-go="min" role="button" tabindex="0"><span>To hit Chase's minimum</span><b id="kMinT"></b></div>
+     <div data-go="tp" role="button" tabindex="0"><span>Ticket price needed for the minimum</span><b id="kPrice"></b></div>
+    </div>
+    <p class="tip">Tap a line to jump to the number that changes it.</p>
+   </div>
+  </section>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <fieldset>
+   <legend>Tickets</legend>
+   <div class="row">
+    <div><label for="tp">Ticket price ($)</label><input id="tp" type="number" inputmode="decimal" min="0" step="1"></div>
+    <div><label for="cap">Capacity</label><input id="cap" type="number" inputmode="numeric" min="0" step="1"></div>
+   </div>
+   <label for="st">Expected sell-through (%)</label><input id="st" type="number" inputmode="decimal" min="0" max="100" step="5">
+   <p class="sub">Sells <span class="calc" id="soldNote"></span></p>
+  </fieldset>
+
+  <fieldset>
+   <legend>Band and Chase</legend>
+   <label for="bp">Band pay, total ($)</label><input id="bp" type="number" inputmode="decimal" min="0" step="10">
+   <label for="min">Chase profit minimum ($)</label><input id="min" type="number" inputmode="decimal" min="0" step="50">
+   <p class="sub">What has to be left after every cost for the show to be worth playing.</p>
+  </fieldset>
+
+  <fieldset>
+   <legend>Venue and permits</legend>
+   <div class="row">
+    <div><label for="vflat">Venue fees, flat ($)</label><input id="vflat" type="number" inputmode="decimal" min="0" step="10"></div>
+    <div><label for="vpct">Venue share of tickets (%)</label><input id="vpct" type="number" inputmode="decimal" min="0" max="100" step="1"></div>
+   </div>
+   <label for="permit">Permits ($)</label><input id="permit" type="number" inputmode="decimal" min="0" step="10">
+  </fieldset>
+
+  <fieldset>
+   <legend>Gas</legend>
+   <div class="row">
+    <div><label for="miles">Miles round trip</label><input id="miles" type="number" inputmode="decimal" min="0" step="10"></div>
+    <div><label for="mpg">Miles per gallon</label><input id="mpg" type="number" inputmode="decimal" min="1" step="1"></div>
+    <div><label for="gas">Gas price ($/gal)</label><input id="gas" type="number" inputmode="decimal" min="0" step="0.1"></div>
+    <div><label for="veh">Vehicles</label><input id="veh" type="number" inputmode="numeric" min="0" step="1"></div>
+   </div>
+   <p class="sub">Gas comes to <span class="calc" id="gasNote"></span></p>
+  </fieldset>
+
+  <fieldset>
+   <legend>Rooms</legend>
+   <label class="check"><input id="roomsOn" type="checkbox"> Rooms needed for this show</label>
+   <div class="row" id="roomBox">
+    <div><label for="rn">Rooms</label><input id="rn" type="number" inputmode="numeric" min="0" step="1"></div>
+    <div><label for="nights">Nights</label><input id="nights" type="number" inputmode="numeric" min="0" step="1"></div>
+    <div><label for="rate">Rate per room ($)</label><input id="rate" type="number" inputmode="decimal" min="0" step="10"></div>
+   </div>
+  </fieldset>
+
+  <fieldset>
+   <legend>Advertising and food</legend>
+   <label>Advertising as</label>
+   <div class="seg" role="group" aria-label="Advertising as">
+    <button type="button" id="adLumpBtn">Lump sum</button>
+    <button type="button" id="adPctBtn">% of ticket price</button>
+   </div>
+   <select id="admode" hidden aria-hidden="true"><option value="lump">lump</option><option value="pct">pct</option></select>
+   <div id="adLumpBox"><label for="adlump">Advertising, lump sum ($)</label><input id="adlump" type="number" inputmode="decimal" min="0" step="25"></div>
+   <div id="adPctBox"><label for="adpct">Advertising, % of each ticket sold</label><input id="adpct" type="number" inputmode="decimal" min="0" max="100" step="1"></div>
+   <div class="row">
+    <div><label for="fpeople">People to feed</label><input id="fpeople" type="number" inputmode="numeric" min="0" step="1"></div>
+    <div><label for="fper">Food per person ($)</label><input id="fper" type="number" inputmode="decimal" min="0" step="5"></div>
+   </div>
+  </fieldset>
+
+  <fieldset>
+   <legend>Other costs</legend>
+   <label for="other">Opener, ticketing fees, other ($)</label><input id="other" type="number" inputmode="decimal" min="0" step="10">
+   <label for="ovh">Share of yearly overhead ($)</label><input id="ovh" type="number" inputmode="decimal" min="0" step="25">
+   <p class="sub">The 2027 income target works out about $300 a show at 10 shows a year. Set it to 0 to leave overhead out.</p>
+  </fieldset>
+ </div>
+</main>
+
+<section class="band" style="background:var(--card)">
+ <div class="wrap two">
+  <div>
+   <h2>Where the money goes</h2>
+   <div id="costs"></div>
+  </div>
+  <div>
+   <h2>If more or fewer tickets sell</h2>
+   <div class="scroll"><table>
+    <thead><tr><th>Sold</th><th>Tickets</th><th>Revenue</th><th>Net</th><th>Minimum</th></tr></thead>
+    <tbody id="sens"></tbody>
+   </table></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2>Save or share this show</h2>
+   <div class="btns">
+    <button class="btn" type="button" id="saveBtn">Save this show</button>
+    <button class="btn alt" type="button" id="copyBtn">Copy summary</button>
+    <button class="btn alt" type="button" id="resetBtn">Clear all fields</button>
+   </div>
+   <p class="note" id="msg" aria-live="polite"></p>
+   <ul class="saved" id="saved"></ul>
+   <p class="note">Saved shows stay on this phone or computer only. They don't move between devices.</p>
+  </div>
+  <div>
+   <h2>How it works</h2>
+   <p class="note">Tickets sold is capacity times sell-through, rounded down. The venue share and a percent ad budget come off each ticket; everything else is a fixed cost. Break-even is the fixed costs divided by what each ticket keeps after those shares. Gas is miles divided by MPG, times the gas price, times vehicles. Every field starts empty and red, and an empty field counts as 0. It turns normal once you type a number, even 0. For reference, Harvelle's on Nov 14 had $25 tickets, $500 band pay and a 20% venue share, and the 2027 income target uses $5 gas and about $300 overhead a show.</p>
+  </div>
+ </div>
+</section>
+<button type="button" id="toTop" hidden>↑ Back to totals</button>
+<footer class="band note"><div class="wrap">All figures are before taxes.</div></footer>
+
+<script>
+{
+const D={showname:"",tp:"",cap:"",st:"",bp:"",min:"",vflat:"",vpct:"",permit:"",miles:"",mpg:"",gas:"",veh:"",roomsOn:false,rn:"",nights:"",rate:"",admode:"lump",adlump:"",adpct:"",fpeople:"",fper:"",other:"",ovh:""};
+const K="cwbShowBudget.v3",KS="cwbShowBudget.saved";
+const $=i=>document.getElementById(i);
+const ids=Object.keys(D);
+const money=n=>(n<0?"−":"")+"$"+Math.abs(Math.round(n)).toLocaleString("en-US");
+const num=i=>{const v=parseFloat($(i).value);return isFinite(v)?v:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+
+function setVals(o){for(const i of ids){const e=$(i),v=o[i]??D[i];if(e.type==="checkbox")e.checked=!!v;else e.value=v}}
+function getRaw(){const o={};for(const i of ids){const e=$(i);o[i]=e.type==="checkbox"?e.checked:e.value}return o}
+function getVals(){const o={};for(const i of ids){const e=$(i);o[i]=e.type==="checkbox"?e.checked:(e.type==="number"?num(i):e.value)}return o}
+
+function calc(){
+ const v=getVals();
+ const sold=Math.floor(v.cap*Math.min(Math.max(v.st,0),100)/100);
+ const gross=sold*v.tp;
+ const pct=v.vpct/100+(v.admode==="pct"?v.adpct/100:0);
+ const gasCost=v.mpg>0?v.miles/v.mpg*v.gas*v.veh:0;
+ const rooms=v.roomsOn?v.rn*v.nights*v.rate:0;
+ const food=v.fpeople*v.fper;
+ const adFixed=v.admode==="lump"?v.adlump:0;
+ const fixed=v.bp+v.vflat+v.permit+gasCost+rooms+food+adFixed+v.other+v.ovh;
+ const perT=v.tp*(1-pct);
+ const items=[["Band pay",v.bp,"bp"],["Venue fees",v.vflat+gross*v.vpct/100,"vflat"],["Permits",v.permit,"permit"],["Gas",gasCost,"miles"],["Rooms",rooms,"rn"],["Advertising",v.admode==="lump"?v.adlump:gross*v.adpct/100,v.admode==="lump"?"adlump":"adpct"],["Food",food,"fpeople"],["Other",v.other,"other"],["Overhead share",v.ovh,"ovh"]];
+ const cost=items.reduce((a,b)=>a+b[1],0);
+ const net=gross-cost;
+ const need=(x)=>perT>0?Math.ceil(x/perT):Infinity;
+ return {v,sold,gross,gasCost,items,cost,net,fixed,perT,pct,be:need(fixed),minT:need(fixed+v.min),priceNeed:sold>0&&pct<1?(fixed+v.min)/(sold*(1-pct)):Infinity};
+}
+function tix(n,cap){if(!isFinite(n))return "Not possible";const p=cap>0?Math.round(n/cap*100):0;return n.toLocaleString("en-US")+(n===1?" ticket (":" tickets (")+p+"%)"+(n>cap?", over capacity":"")}
+
+function render(){
+ const r=calc(),v=r.v;
+ $("adLumpBtn").setAttribute("aria-pressed",v.admode==="lump");$("adPctBtn").setAttribute("aria-pressed",v.admode==="pct");
+ $("adLumpBox").hidden=v.admode!=="lump";$("adPctBox").hidden=v.admode!=="pct";
+ $("roomBox").hidden=!v.roomsOn;
+ $("soldNote").textContent=r.sold+" of "+v.cap+" tickets, "+money(r.gross);
+ $("gasNote").textContent=money(r.gasCost)+(v.mpg>0?" ("+(v.miles/v.mpg*v.veh).toFixed(1)+" gallons)":"");
+ $("net").textContent=money(r.net);$("net").classList.toggle("neg",r.net<0);
+ let left=0;document.querySelectorAll('main input[type=number]').forEach(e=>{const m=e.value===""&&!e.closest("[hidden]");e.classList.toggle("empty",m);if(m)left++});
+ const ok=r.net>=v.min,vd=$("verdict");
+ vd.className="verdict "+(ok&&!left?"ok":"no");
+ vd.textContent=left?left+(left===1?" red field":" red fields")+" left to fill in":ok?"Meets Chase's "+money(v.min)+" minimum by "+money(r.net-v.min):money(v.min-r.net)+" short of Chase's "+money(v.min)+" minimum";
+ const mx=Math.max(r.gross,r.cost,1);
+ $("barRev").style.width=(r.gross/mx*100)+"%";$("barCost").style.width=(r.cost/mx*100)+"%";
+ $("kSold").textContent=r.sold.toLocaleString("en-US");$("kGross").textContent=money(r.gross);$("kCost").textContent=money(r.cost);
+ $("kBE").textContent=tix(r.be,v.cap);$("kMinT").textContent=tix(r.minT,v.cap);
+ $("kPrice").textContent=isFinite(r.priceNeed)?"$"+r.priceNeed.toFixed(2):"Not possible";
+ const big=Math.max(...r.items.map(i=>i[1]),1);
+ $("costs").innerHTML=r.items.filter(i=>i[1]>0).map(([n,a,g])=>`<div class="cost" data-go="${g}" role="button" tabindex="0" aria-label="Change ${n}"><span>${n}</span><i style="width:${(a/big*100).toFixed(1)}%"></i><b>${money(a)}</b></div>`).join("")+`<div class="cost"><span><strong>Total</strong></span><span></span><b>${money(r.cost)}</b></div>`;
+ const steps=[...new Set([25,50,75,100,Math.min(Math.max(v.st,0),100)])].sort((a,b)=>a-b);
+ $("sens").innerHTML=steps.map(s=>{const sold=Math.floor(v.cap*s/100),g=sold*v.tp,net=g-(r.fixed+g*r.pct);return `<tr class="${s===Math.min(Math.max(v.st,0),100)?"cur":""}"><td>${s}%</td><td>${sold}</td><td>${money(g)}</td><td>${money(net)}</td><td>${net>=v.min?"Met":"Short "+money(v.min-net)}</td></tr>`}).join("");
+ store.set(K,getRaw());
+}
+
+function summary(){
+ const r=calc(),v=r.v;
+ const lines=[(v.showname||"CWB show")+" budget (pre-tax)",
+ `Tickets: ${r.sold} of ${v.cap} at $${v.tp} = ${money(r.gross)}`,
+ ...r.items.filter(i=>i[1]>0).map(([n,a])=>`${n}: ${money(a)}`),
+ `Total costs: ${money(r.cost)}`,`Net to band: ${money(r.net)}`,
+ `Chase minimum ${money(v.min)}: ${r.net>=v.min?"met":"short "+money(v.min-r.net)}`,
+ `Break-even: ${tix(r.be,v.cap)}`,`For the minimum: ${tix(r.minT,v.cap)}`];
+ return lines.join("\n");
+}
+function savedList(){
+ const s=store.get(KS,[]);
+ $("saved").innerHTML=s.map((x,i)=>`<li><span>${esc(x.v.showname||"Untitled show")} <span class="note">· saved ${esc(x.at)}</span></span><button class="btn alt" type="button" data-load="${i}">Load</button><button class="btn alt" type="button" data-del="${i}">Delete</button></li>`).join("");
+}
+const say=t=>{$("msg").textContent=t};
+const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
+function flash(el){if(!el)return;el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1700)}
+function go(id){
+ let el=$(id);if(!el)return;
+ if(id==="costs"){const w=el.closest(".wrap");w.scrollIntoView({behavior:calm(),block:"start"});flash(el);return}
+ if(id==="rn"&&!$("roomsOn").checked)el=$("roomsOn");
+ const center=()=>el.scrollIntoView({behavior:"auto",block:"center"});
+ center();
+ el.focus({preventScroll:true});
+ flash(el.closest("fieldset"));
+ const vv=window.visualViewport;
+ if(vv){const f=()=>{vv.removeEventListener("resize",f);setTimeout(center,50)};vv.addEventListener("resize",f);setTimeout(()=>vv.removeEventListener("resize",f),1500)}
+ setTimeout(center,450);
+}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-go]");if(t)go(t.dataset.go)});
+document.addEventListener("keydown",e=>{const t=e.target.closest&&e.target.closest("[data-go]");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();go(t.dataset.go)}});
+const stub=document.querySelector(".stub");
+if("IntersectionObserver" in window)new IntersectionObserver(([en])=>{$("toTop").hidden=en.isIntersecting}).observe(stub);
+$("toTop").onclick=()=>stub.scrollIntoView({behavior:calm(),block:"start"});
+
+document.addEventListener("input",e=>{if(e.target.matches("input,select"))render()});
+document.addEventListener("change",e=>{if(e.target.matches("input,select"))render()});
+$("adLumpBtn").onclick=()=>{$("admode").value="lump";render()};
+$("adPctBtn").onclick=()=>{$("admode").value="pct";render()};
+$("saveBtn").onclick=()=>{
+ const v=getRaw(),s=store.get(KS,[]),name=v.showname||"Untitled show";
+ const at=new Date().toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+ const i=s.findIndex(x=>(x.v.showname||"Untitled show")===name);
+ if(i>=0)s[i]={v,at};else s.unshift({v,at});
+ say(store.set(KS,s)?(i>=0?"Updated ":"Saved ")+name+".":"This browser won't save, so use Copy summary instead.");savedList();
+};
+$("saved").onclick=e=>{
+ const s=store.get(KS,[]),l=e.target.dataset.load,d=e.target.dataset.del;
+ if(l!==undefined&&s[l]){setVals(s[l].v);render();say("Loaded "+(s[l].v.showname||"Untitled show")+".");scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
+ if(d!==undefined&&s[d]){const n=s[d].v.showname||"Untitled show";s.splice(d,1);store.set(KS,s);savedList();say("Deleted "+n+".")}
+};
+$("copyBtn").onclick=()=>{const t=summary();const fail=()=>say("Copy didn't work here. Select and copy this: "+t.replace(/\n/g," · "));try{navigator.clipboard.writeText(t).then(()=>say("Summary copied. Paste it into a text or email."),fail)}catch(e){fail()}};
+$("resetBtn").onclick=()=>{setVals(D);render();say("All fields cleared. Saved shows are untouched.")};
+
+document.querySelectorAll("input[type=number]").forEach(e=>e.placeholder="0");
+setVals(store.get(K,D));render();savedList();
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body>
+</html>
