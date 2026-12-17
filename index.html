@@ -52,8 +52,11 @@ header p{margin:6px 0 18px;color:#dbe3ff;max-width:60ch}
 .tip{font-size:13px;color:var(--mute);margin:8px 0 0}
 #toTop{position:fixed;right:16px;bottom:16px;z-index:5;min-height:48px;padding:10px 16px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
 .bars{margin-top:18px}
-.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--blue2)}
-.bar span{display:block;height:100%}
+.bar{display:flex;height:26px;border-radius:6px;overflow:hidden;background:var(--blue2)}
+.bar span{display:block;height:100%;position:relative}
+.bar b{position:absolute;top:50%;transform:translateY(-50%);right:6px;color:#fff;font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar b.out{right:auto;left:100%;margin-left:6px;color:var(--ink)}
+.bars [data-go]{border-radius:6px}
 .barrow{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--mute)}
 /* inputs */
 main .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
@@ -108,8 +111,8 @@ footer{border-top:1px solid var(--line)}
     <div class="big" id="net">$0</div>
     <div id="verdict" class="verdict ok">Meets Chase's minimum</div>
     <div class="bars">
-     <div class="barrow"><span>Tickets</span><div class="bar"><span id="barRev" style="background:var(--blue)"></span></div></div>
-     <div class="barrow"><span>Costs</span><div class="bar"><span id="barCost" style="background:var(--red)"></span></div></div>
+     <div class="barrow" data-go="costs" role="button" tabindex="0" aria-label="Ticket sales. Tap to see where the money goes"><span>Tickets</span><div class="bar"><span id="barRev" style="background:var(--blue)"><b id="lblRev"></b></span></div></div>
+     <div class="barrow" data-go="costs" role="button" tabindex="0" aria-label="Costs. Tap to see where the money goes"><span>Costs</span><div class="bar"><span id="barCost" style="background:var(--red)"><b id="lblCost"></b></span></div></div>
     </div>
    </div>
    <div class="right">
@@ -121,7 +124,7 @@ footer{border-top:1px solid var(--line)}
      <div data-go="min" role="button" tabindex="0"><span>To hit Chase's minimum</span><b id="kMinT"></b></div>
      <div data-go="tp" role="button" tabindex="0"><span>Ticket price needed for the minimum</span><b id="kPrice"></b></div>
     </div>
-    <p class="tip">Tap a line to jump to the number that changes it.</p>
+    <p class="tip">Tap a line to jump to the number that changes it. Tap the bars to see where the money goes.</p>
    </div>
   </section>
  </div>
@@ -289,6 +292,8 @@ function render(){
  vd.textContent=left?left+(left===1?" red field":" red fields")+" left to fill in":ok?"Meets Chase's "+money(v.min)+" minimum by "+money(r.net-v.min):money(v.min-r.net)+" short of Chase's "+money(v.min)+" minimum";
  const mx=Math.max(r.gross,r.cost,1);
  $("barRev").style.width=(r.gross/mx*100)+"%";$("barCost").style.width=(r.cost/mx*100)+"%";
+ $("lblRev").textContent=money(r.gross);$("lblCost").textContent=money(r.cost);
+ for(const [f,l] of [["barRev","lblRev"],["barCost","lblCost"]]){const L=$(l);L.classList.remove("out");if($(f).offsetWidth<L.offsetWidth+12)L.classList.add("out")}
  $("kSold").textContent=r.sold.toLocaleString("en-US");$("kGross").textContent=money(r.gross);$("kCost").textContent=money(r.cost);
  $("kBE").textContent=tix(r.be,v.cap,v.tp);$("kMinT").textContent=tix(r.minT,v.cap,v.tp);
  $("kPrice").textContent=isFinite(r.priceNeed)?"$"+r.priceNeed.toFixed(2):"Not possible";
