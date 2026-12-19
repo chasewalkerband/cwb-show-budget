@@ -1,0 +1,45 @@
+name: YouTube comment alerts
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # every 15 minutes (GitHub may run it a few minutes late)
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+concurrency:
+  group: youtube-comment-alerts
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: youtube-comment-alerts
+
+      # Remembers which comments were already emailed, between runs.
+      - name: Restore seen comments
+        uses: actions/cache/restore@v4
+        with:
+          path: seen.json
+          key: yt-seen-${{ github.run_id }}
+          restore-keys: yt-seen-
+
+      - name: Check for new comments
+        run: python3 youtube-comment-alerts/check_comments.py
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          CHANNEL_HANDLE: ${{ secrets.CHANNEL_HANDLE }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFY_TO: ${{ secrets.NOTIFY_TO }}
+          STATE_FILE: seen.json
+
+      - name: Save seen comments
+        if: always() && hashFiles('seen.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: seen.json
+          key: yt-seen-${{ github.run_id }}
