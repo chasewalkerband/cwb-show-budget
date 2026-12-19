@@ -169,7 +169,12 @@ footer{border-top:1px solid var(--line)}
     </div>
     <p class="sub">Band pay comes to <span class="calc" id="bandNote"></span></p>
    </div>
-   <label for="min">Chase profit minimum ($)</label><input id="min" type="number" inputmode="decimal" min="0" step="50">
+   <label>Chase profit figured as</label>
+   <div class="seg" role="group" aria-label="Chase profit figured as"><button type="button" id="minLumpBtn">Lump sum</button><button type="button" id="minDayBtn">Per day</button></div>
+   <select id="minmode" hidden aria-hidden="true"><option value="lump">lump</option><option value="day">day</option></select>
+   <label for="min" id="minLbl">Chase profit minimum ($)</label><input id="min" type="number" inputmode="decimal" min="0" step="50">
+   <div id="tdaysBox"><label for="tdays">Days for this show</label><input id="tdays" type="number" inputmode="numeric" min="0" step="1"></div>
+   <p class="sub" id="minNote"></p>
    <p class="sub">What has to be left after every cost for the show to be worth playing.</p>
    <div data-only="fest"><label for="offer">Festival's offer, if you have one ($)</label><input id="offer" class="opt" type="number" inputmode="decimal" min="0" step="50"><p class="sub">Optional. Leave it empty to just get the price to quote.</p></div>
   </fieldset>
@@ -272,7 +277,7 @@ footer{border-top:1px solid var(--line)}
 
 <script>
 {
-const D={showname:"",mode:"tickets",members:"",ppd:"",days:"",offer:"",tp:"",cap:"",st:"",bp:"",min:"",vflat:"",vpct:"",permit:"",miles:"",mpg:"",gas:"",veh:"",roomsOn:false,rn:"",nights:"",rate:"",admode:"lump",adlump:"",adpct:"",fpeople:"",fper:"",other:"",ovh:""};
+const D={showname:"",mode:"tickets",minmode:"lump",tdays:"",members:"",ppd:"",days:"",offer:"",tp:"",cap:"",st:"",bp:"",min:"",vflat:"",vpct:"",permit:"",miles:"",mpg:"",gas:"",veh:"",roomsOn:false,rn:"",nights:"",rate:"",admode:"lump",adlump:"",adpct:"",fpeople:"",fper:"",other:"",ovh:""};
 const K="cwbShowBudget.v3",KS="cwbShowBudget.saved";
 const $=i=>document.getElementById(i);
 const ids=Object.keys(D);
@@ -283,7 +288,8 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 
 function setVals(o){for(const i of ids){const e=$(i),v=o[i]??D[i];if(e.type==="checkbox")e.checked=!!v;else e.value=v}}
 function getRaw(){const o={};for(const i of ids){const e=$(i);o[i]=e.type==="checkbox"?e.checked:e.value}return o}
-function getVals(){const o={};for(const i of ids){const e=$(i);o[i]=e.type==="checkbox"?e.checked:(e.type==="number"?num(i):e.value)}return o}
+function getVals(){const o={};for(const i of ids){const e=$(i);o[i]=e.type==="checkbox"?e.checked:(e.type==="number"?num(i):e.value)}
+ if(o.minmode==="day")o.min=o.min*(o.mode==="fest"?o.days:o.tdays);return o}
 
 function calcFest(v){
  const gasCost=v.mpg>0?v.miles/v.mpg*v.gas*v.veh:0;
@@ -342,6 +348,11 @@ function render(){
  $("modeT").setAttribute("aria-pressed",!fest);$("modeF").setAttribute("aria-pressed",fest);
  $("afLegend").textContent=fest?"Food":"Advertising and food";
  $("fperLbl").textContent=fest?"Food per person, per day ($)":"Food per person ($)";
+ const perDay=v.minmode==="day",pd=fest?num("days"):num("tdays");
+ $("minLumpBtn").setAttribute("aria-pressed",!perDay);$("minDayBtn").setAttribute("aria-pressed",perDay);
+ $("minLbl").textContent=perDay?"Chase profit per day ($)":"Chase profit minimum ($)";
+ $("tdaysBox").hidden=!(perDay&&!fest);$("minNote").hidden=!perDay;
+ $("minNote").textContent="Chase's profit comes to "+money(v.min)+" ("+money(num("min"))+" × "+pd+(pd===1?" day":" days")+(fest?", from days away":"")+")";
  if(fest){renderFest(r);return}
  $("bigLbl").textContent="Net to the band";$("barLbl1").textContent="Tickets";
  $("adLumpBtn").setAttribute("aria-pressed",v.admode==="lump");$("adPctBtn").setAttribute("aria-pressed",v.admode==="pct");
@@ -407,6 +418,8 @@ $("toTop").onclick=()=>stub.scrollIntoView({behavior:calm(),block:"start"});
 
 document.addEventListener("input",e=>{if(e.target.matches("input,select"))render()});
 document.addEventListener("change",e=>{if(e.target.matches("input,select"))render()});
+$("minLumpBtn").onclick=()=>{$("minmode").value="lump";render()};
+$("minDayBtn").onclick=()=>{$("minmode").value="day";render()};
 $("modeT").onclick=()=>{$("mode").value="tickets";render()};
 $("modeF").onclick=()=>{$("mode").value="fest";render()};
 $("adLumpBtn").onclick=()=>{$("admode").value="lump";render()};
