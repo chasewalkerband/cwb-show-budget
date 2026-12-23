@@ -181,6 +181,8 @@ footer{border-top:1px solid var(--line)}
 
   <fieldset data-only="tickets">
    <legend>Venue and permits</legend>
+   <label class="check"><input id="phOn" type="checkbox"> Playhouse house show</label>
+   <div id="phBox"><label for="phpct">Playhouse share of tickets (%)</label><input id="phpct" type="number" inputmode="decimal" min="0" max="100" step="1"><p class="sub">Playhouse keeps <span class="calc" id="phNote"></span>. Starts at 24%. Change it if Playhouse's rate changes.</p></div>
    <div class="row">
     <div><label for="vflat">Venue fees, flat ($)</label><input id="vflat" type="number" inputmode="decimal" min="0" step="10"></div>
     <div><label for="vpct">Venue share of tickets (%)</label><input id="vpct" type="number" inputmode="decimal" min="0" max="100" step="1"></div>
@@ -268,7 +270,7 @@ footer{border-top:1px solid var(--line)}
   </div>
   <div>
    <h2>How it works</h2>
-   <p class="note">Tickets sold is capacity times sell-through, rounded down. The venue share comes off each ticket; everything else, advertising included, is a fixed cost. Advertising set as a percent is that percent of expected ticket sales, worked out once as a dollar budget. Break-even is the fixed costs divided by what each ticket keeps after the venue share. Gas is miles divided by MPG, times the gas price, times vehicles. Every field starts empty and red, and an empty field counts as 0. It turns normal once you type a number, even 0. For reference, Harvelle's on Nov 14 had $25 tickets, $500 band pay and a 20% venue share, and the 2027 income target uses $5 gas and about $300 overhead a show. Festival price adds up band pay (members times pay per day times days away), gas, rooms, food (people times cost per day times days away), other costs and overhead, then adds Chase's profit to get the price to quote.</p>
+   <p class="note">Tickets sold is capacity times sell-through, rounded down. The venue share and Playhouse's share (for Playhouse house shows) come off each ticket; everything else, advertising included, is a fixed cost. Advertising set as a percent is that percent of expected ticket sales, worked out once as a dollar budget. Break-even is the fixed costs divided by what each ticket keeps after the venue share. Gas is miles divided by MPG, times the gas price, times vehicles. Every field starts empty and red, and an empty field counts as 0. It turns normal once you type a number, even 0. For reference, Harvelle's on Nov 14 had $25 tickets, $500 band pay and a 20% venue share, and the 2027 income target uses $5 gas and about $300 overhead a show. Festival price adds up band pay (members times pay per day times days away), gas, rooms, food (people times cost per day times days away), other costs and overhead, then adds Chase's profit to get the price to quote.</p>
   </div>
  </div>
 </section>
@@ -277,7 +279,7 @@ footer{border-top:1px solid var(--line)}
 
 <script>
 {
-const D={showname:"",mode:"tickets",minmode:"lump",tdays:"",members:"",ppd:"",days:"",offer:"",tp:"",cap:"",st:"",bp:"",min:"",vflat:"",vpct:"",permit:"",miles:"",mpg:"",gas:"",veh:"",roomsOn:false,rn:"",nights:"",rate:"",admode:"lump",adlump:"",adpct:"",fpeople:"",fper:"",other:"",ovh:""};
+const D={showname:"",mode:"tickets",minmode:"lump",tdays:"",phOn:false,phpct:"24",members:"",ppd:"",days:"",offer:"",tp:"",cap:"",st:"",bp:"",min:"",vflat:"",vpct:"",permit:"",miles:"",mpg:"",gas:"",veh:"",roomsOn:false,rn:"",nights:"",rate:"",admode:"lump",adlump:"",adpct:"",fpeople:"",fper:"",other:"",ovh:""};
 const K="cwbShowBudget.v3",KS="cwbShowBudget.saved";
 const $=i=>document.getElementById(i);
 const ids=Object.keys(D);
@@ -304,7 +306,7 @@ function calc(){
  if(v.mode==="fest")return calcFest(v);
  const sold=Math.floor(v.cap*Math.min(Math.max(v.st,0),100)/100);
  const gross=sold*v.tp;
- const pct=v.vpct/100,ap=v.admode==="pct"?v.adpct/100:0;
+ const pct=v.vpct/100+(v.phOn?v.phpct/100:0),ap=v.admode==="pct"?v.adpct/100:0;
  const adAmt=v.admode==="lump"?v.adlump:gross*ap;
  const gasCost=v.mpg>0?v.miles/v.mpg*v.gas*v.veh:0;
  const rooms=v.roomsOn?v.rn*v.nights*v.rate:0;
@@ -312,7 +314,7 @@ function calc(){
  const base=v.bp+v.vflat+v.permit+gasCost+rooms+food+v.other+v.ovh+(v.admode==="lump"?v.adlump:0);
  const fixed=base+(v.admode==="lump"?0:adAmt);
  const perT=v.tp*(1-pct);
- const items=[["Band pay",v.bp,"bp"],["Venue fees",v.vflat+gross*v.vpct/100,"vflat"],["Permits",v.permit,"permit"],["Gas",gasCost,"miles"],["Rooms",rooms,"rn"],["Advertising",adAmt,v.admode==="lump"?"adlump":"adpct"],["Food",food,"fpeople"],["Other",v.other,"other"],["Overhead share",v.ovh,"ovh"]];
+ const items=[["Band pay",v.bp,"bp"],["Venue fees",v.vflat+gross*v.vpct/100,"vflat"],["Playhouse fee",v.phOn?gross*v.phpct/100:0,"phpct"],["Permits",v.permit,"permit"],["Gas",gasCost,"miles"],["Rooms",rooms,"rn"],["Advertising",adAmt,v.admode==="lump"?"adlump":"adpct"],["Food",food,"fpeople"],["Other",v.other,"other"],["Overhead share",v.ovh,"ovh"]];
  const cost=items.reduce((a,b)=>a+b[1],0);
  const net=gross-cost;
  const need=(x)=>perT>0?Math.ceil(x/perT):Infinity;
@@ -358,6 +360,7 @@ function render(){
  $("adLumpBtn").setAttribute("aria-pressed",v.admode==="lump");$("adPctBtn").setAttribute("aria-pressed",v.admode==="pct");
  $("adLumpBox").hidden=v.admode!=="lump";$("adPctBox").hidden=v.admode!=="pct";
  $("roomBox").hidden=!v.roomsOn;
+ $("phBox").hidden=!v.phOn;$("phNote").textContent=v.phpct+"% of each ticket, "+money(v.phOn?r.gross*v.phpct/100:0)+" at expected sales";
  $("adNote").textContent=money(r.adAmt);
  $("soldNote").textContent=r.sold+" of "+v.cap+" tickets, "+money(r.gross);
  gasLine(r,v);
@@ -418,6 +421,7 @@ $("toTop").onclick=()=>stub.scrollIntoView({behavior:calm(),block:"start"});
 
 document.addEventListener("input",e=>{if(e.target.matches("input,select"))render()});
 document.addEventListener("change",e=>{if(e.target.matches("input,select"))render()});
+$("phOn").addEventListener("change",()=>{if($("phOn").checked&&$("phpct").value==="")$("phpct").value="24"});
 $("minLumpBtn").onclick=()=>{$("minmode").value="lump";render()};
 $("minDayBtn").onclick=()=>{$("minmode").value="day";render()};
 $("modeT").onclick=()=>{$("mode").value="tickets";render()};
